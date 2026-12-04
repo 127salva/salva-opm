@@ -569,6 +569,9 @@ namespace SalvaOPM
             r.Sim.ErrorType = 35;   // the chassis read fails
             now = RunFor(r, 0, 5000);
             Check(Engine.Same(r.Sim.Gpu, new byte[] { 1, 0, 1, 75 }) && r.Sim.HostPl1 == 75, "governor: a failed chassis read counts as hot (fail safe, like a failed throttle read)");
+            GovernorConfig gc = new GovernorConfig();
+            Check(Engine.ChassisOrHot(-1, gc) == gc.IrOverheat && Engine.ChassisOrHot(40, gc) == 40,
+                "chassis rule shared with --dry-run: a failed read counts as hot, a good one is used as read");
             RunFor(r, now, 120000);
             Check(Count(r.Logged, "chassis read failed", 0) == 1, "governor: a chassis read that keeps failing is logged once");
             r = new Rig(); r.Core.Boot(true, 0); r.Core.Select(Mode.Performance, 0);
@@ -821,6 +824,26 @@ namespace SalvaOPM
             Check(hinted && Hints.For(null) == null && charger == "Performance needs the charger" && notApplied == "Eco not applied yet"
                 && noPerf == "Performance didn't start" && stopped == "Stopped after an error" && Identity.BiosWarning("F.14") == "New BIOS, not tested yet",
                 "every warning the panel can show is in plain words and has a 'what to do' line");
+            // there is no support to send a log to; the doc's "What to do" column is the panel's text (checked when the
+            // self-checks run from the repository, as build.cmd and CI do)
+            bool noLog = true, docSame = true;
+            foreach (string w in warnings) if ((Hints.For(w) ?? "").IndexOf("log", StringComparison.OrdinalIgnoreCase) >= 0) noLog = false;
+            string doc = Path.Combine("docs", "troubleshooting.md");
+            if (File.Exists(doc))
+            {
+                int rows = 0;
+                foreach (string line in File.ReadAllLines(doc))
+                {
+                    if (!line.StartsWith("| `", StringComparison.Ordinal)) continue;
+                    string[] cells = line.Split('|');
+                    string message = cells[1].Trim(); message = message.Substring(1, message.IndexOf('`', 1) - 1);
+                    rows++;
+                    if (Hints.For(message) != cells[3].Trim()) { docSame = false; Console.WriteLine("  doc differs for: " + message); }
+                }
+                docSame &= rows == Hints.Count;
+            }
+            else Console.WriteLine("  (docs\\troubleshooting.md not here: the doc comparison is skipped)");
+            Check(noLog && docSame, "warning hints: none asks for the log, and docs/troubleshooting.md shows the same 'what to do' text");
             Check(App.RefusalText(App.Unreadable) == "The laptop's identity could not be read.\r\n\r\nSalva OPM only runs on the HP OMEN 16-ap0 with board 8E35 and will close now."
                 && App.RefusalText("This is not the HP OMEN 16-ap0 with board 8E35 (X, Y).").EndsWith("only runs on that laptop and will close now."),
                 "refusal box: an unreadable identity names the laptop it runs on; another laptop's box keeps 'that laptop'");
@@ -1168,6 +1191,18 @@ namespace SalvaOPM
             }
             Check(waited && string.Join(",", ran.ToArray()) == "mode3,tick,last" && seen != null,
                 "hardware thread: fast clicks collapse into the last choice, in order; a failing job reaches the fail safe and the thread goes on");
+            // the tray's late update (a fail safe's Changed can reach the tray while its job still holds the engine)
+            object gate = new object();
+            int afters = 0;
+            bool gateHeld = false;
+            using (HardwareThread hw = new HardwareThread(gate, delegate(Exception e) { }))
+            {
+                hw.AfterJob = delegate { Interlocked.Increment(ref afters); if (Monitor.IsEntered(gate)) gateHeld = true; };
+                hw.Post("boom", delegate { throw new InvalidOperationException("test"); });
+                hw.RunAndWait(delegate { }, 5000);
+                hw.RunAndWait(delegate { }, 5000);   // the jobs before it and their AfterJob have run
+            }
+            Check(afters >= 2 && !gateHeld, "hardware thread: after every job, a failed one too, AfterJob runs with the engine free (the tray's skipped update comes again)");
             Exception late = null;
             bool timedOut, after;
             using (HardwareThread hw = new HardwareThread(new object(), delegate(Exception e) { late = e; }))

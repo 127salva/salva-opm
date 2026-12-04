@@ -54,7 +54,7 @@ Every `Engine` call and firmware read runs as a job on one background thread (`H
 - **A logon task with highest privileges**, because the BIOS interface needs administrator rights and a task avoids a prompt at every logon.
 
 ## State on disk
-`C:\ProgramData\SalvaOPM\state.txt` (key=value): saved mode, the concurrent-TDP baseline, the GPU record read before the first write, the HP service's start mode before the first install. Beside it: `log.txt` (256 KB, one rotation to `log.txt.old`), `running.flag` while the app runs (left behind by a crash), `setup-result.txt` (the last setup's message).
+`C:\ProgramData\SalvaOPM\state.txt` (key=value): saved mode, the concurrent-TDP baseline, the GPU record read before the first write, the HP service's start mode before the first install. Beside it: `log.txt` (256 KB, one rotation to `log.txt.old`), `running.flag` while the app runs (left behind by a crash), `setup-result.txt` (the last setup's message). The setup and the app refuse to run when the folder cannot be made administrators-only.
 
 ## Testing
 One assert-based suite in `src/SelfCheck.cs`, no framework. `build.cmd` and CI stop on any failure.

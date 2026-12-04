@@ -43,18 +43,20 @@ namespace SalvaOPM
     }
 
     /// <summary>What to do about each warning the panel can show (under its status circle): the "What to do" column of
-    /// docs/troubleshooting.md (change both together). Null when there is no warning.</summary>
+    /// docs/troubleshooting.md, word for word (a self-check compares them). Null when there is no warning.</summary>
     public static class Hints
     {
         private static readonly string[][] Table = {
             new string[] { "Performance needs the charger", "Use the original charger, or one strong enough for this laptop." },
             new string[] { "not applied yet", "The laptop didn't answer; it tries again within a minute. If this stays, restart the PC." },
-            new string[] { "Performance didn't start", "Back to Balanced. Try Performance again. If it keeps happening, close other tuning apps and send log.txt." },
-            new string[] { "Couldn't check the power", "Performance keeps running. Send log.txt if it stays." },
+            new string[] { "Performance didn't start", "Back to Balanced. Try Performance again. If it keeps happening, close other tuning apps." },
+            new string[] { "Couldn't check the power", "Performance keeps running. If it stays, restart the PC." },
             new string[] { "Another app took over", "Back to Balanced. Close other tuning apps. If OMEN Gaming Hub came back, run the setup → Update." },
-            new string[] { "GPU setting not accepted", "Switch mode once. Send log.txt if it repeats." },
+            new string[] { "GPU setting not accepted", "Switch mode once." },
             new string[] { "not tested yet", "Salva OPM was tested on BIOS F.13 only. If a mode misbehaves, choose Balanced or uninstall." },
-            new string[] { "Stopped after an error", "The laptop's own settings are in charge. Exit from the tray, open Salva OPM from the Start menu, and send log.txt if it happens again." } };
+            new string[] { "Stopped after an error", "The laptop's own settings are in charge. Exit from the panel, then open Salva OPM again from the Start menu." } };
+
+        public static int Count { get { return Table.Length; } }
 
         public static string For(string warning)
         {
@@ -131,8 +133,14 @@ namespace SalvaOPM
                     try { job(); }
                     catch (Exception e) { try { if (_onError != null) _onError(e); } catch (Exception) { } }
                 }
+                Action after = AfterJob;
+                if (after != null) try { after(); } catch (Exception) { }
             }
         }
+
+        /// <summary>Runs on this thread after each job, outside the gate: a tray update that found the gate taken comes
+        /// again here (after the fail safe no later job would bring it).</summary>
+        public Action AfterJob;
 
         public void Dispose()
         {
@@ -167,7 +175,7 @@ namespace SalvaOPM
         private readonly string _flag;
         private int _bootDelay = 5000, _ticks;
         private DateTime _lastTickWall = DateTime.MinValue;
-        private volatile bool _booted;
+        private volatile bool _booted, _trayStale;   // _trayStale: a tray update found a job running (Hw.AfterJob repeats it)
         private bool _exiting, _idDone, _haltShown;
         private string _refused;   // set when this is not the validated laptop: the app shows why and exits
 
@@ -187,6 +195,7 @@ namespace SalvaOPM
                 Engine.FailSafe(e.GetType().Name + ": " + e.Message);
                 OnUi(delegate { PendingMode = null; UpdateTray(); });   // the failed job never cleared its clicked choice
             });
+            Hw.AfterJob = delegate { if (_trayStale) { _trayStale = false; OnUi(UpdateTray); } };
 
             _tray.Icon = MakeIcon();
             _tray.Text = "Salva OPM";
@@ -347,11 +356,13 @@ namespace SalvaOPM
         private void UpdateTray()
         {
             if (_exiting) return;   // a late update from the exit job must not touch the disposed panel
-            if (!Monitor.TryEnter(Engine))   // a job is running: its Changed brings the next update; a clicked mode shows now
+            _trayStale = true;   // set before trying: the running job's AfterJob then sees it
+            if (!Monitor.TryEnter(Engine))   // a job is running: AfterJob brings the update again; a clicked mode shows now
             {
                 if (PendingMode.HasValue) { PanelState s = _panel.State; s.Shown = PendingMode.Value; _panel.State = s; }
                 return;
             }
+            _trayStale = false;
             try { UpdateTrayLocked(); }
             finally { Monitor.Exit(Engine); }
         }

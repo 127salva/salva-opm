@@ -7,14 +7,14 @@ When something is wrong the circle in the panel is amber (red for the fail safe)
 
 | Message | Meaning | What to do |
 |---|---|---|
-| `Performance needs the charger` | On battery, or the charger is below the laptop's requirement. | Use the original charger. |
-| `Eco not applied yet` (or Balanced, Performance) | A BIOS call failed, often right after waking. It is tried again at the next heartbeat. | Wait a minute. If it stays, restart the PC. |
-| `Performance didn't start` | The power data could not be read, a power write failed, or it did not read back (log: `Performance did not start:`). | Try again; close other tuning apps. |
-| `Couldn't check the power` | In Performance, the heartbeat could not read the power data. Performance keeps running. | Nothing, unless it stays. |
-| `Another app took over` | Something else keeps overwriting Performance's limits. | Close other tuning apps. If OMEN Gaming Hub came back, run the setup → Update. |
+| `Performance needs the charger` | On battery, or the charger is below the laptop's requirement. | Use the original charger, or one strong enough for this laptop. |
+| `Eco not applied yet` (or Balanced, Performance) | A BIOS call failed, often right after waking. | The laptop didn't answer; it tries again within a minute. If this stays, restart the PC. |
+| `Performance didn't start` | The power data could not be read, a power write failed, or it did not read back (log: `Performance did not start:`). | Back to Balanced. Try Performance again. If it keeps happening, close other tuning apps. |
+| `Couldn't check the power` | In Performance, the heartbeat could not read the power data. | Performance keeps running. If it stays, restart the PC. |
+| `Another app took over` | Something else keeps overwriting Performance's limits. | Back to Balanced. Close other tuning apps. If OMEN Gaming Hub came back, run the setup → Update. |
 | `GPU setting not accepted` | The GPU record read back differently. | Switch mode once. |
-| `New BIOS, not tested yet` (or `Unknown BIOS, not tested yet`) | A BIOS other than F.13 (log line `identity:`). | If a mode misbehaves, choose Balanced or uninstall. |
-| `Stopped after an error` (red) | The fail safe: the laptop's own settings are in charge. | Exit from the panel and start Salva OPM again from the Start menu. |
+| `New BIOS, not tested yet` (or `Unknown BIOS, not tested yet`) | A BIOS other than F.13 (log line `identity:`). | Salva OPM was tested on BIOS F.13 only. If a mode misbehaves, choose Balanced or uninstall. |
+| `Stopped after an error` (red) | The fail safe (log: `STOPPED`). | The laptop's own settings are in charge. Exit from the panel, then open Salva OPM again from the Start menu. |
 
 ## Common questions
 **A mode chosen right after Performance (or an update) takes about two minutes.** Expected: the old power limit must lapse first, and any write would keep it alive. The Windows power mode changes at once.

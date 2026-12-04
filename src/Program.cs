@@ -114,6 +114,8 @@ namespace SalvaOPM
             return new EventWaitHandle(false, EventResetMode.ManualReset, RunningEventName, out created, sec);
         }
 
+        public const string UnsafeDataDir = "Salva OPM did not start: C:\\ProgramData\\SalvaOPM could not be made administrators-only. Delete that folder, then run the setup → Update.";
+
         private static int RunApp(bool demo)
         {
             bool created;
@@ -139,7 +141,13 @@ namespace SalvaOPM
                 EventWaitHandle running = demo ? null : CreateRunningEvent();
                 UiInit();
                 string dir = demo ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "demo-state") : Settings.DefaultDirectory();
-                if (!demo) Setup.SecureDataDir();
+                // the elevated app writes its log and state there: never into a folder a user could point elsewhere
+                if (!demo && !Setup.SecureDataDir())
+                {
+                    if (running != null) running.Dispose();
+                    MessageBox.Show(UnsafeDataDir, "Salva OPM");
+                    return Setup.InsecureDataDir;
+                }
                 Logger log = new Logger(dir);
                 System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
                 IFirmware fw = demo ? (IFirmware)new SimFirmware { KeepLog = false, Clock = delegate { return since.ElapsedMilliseconds; } } : new WmiFirmware(false);
@@ -289,6 +297,7 @@ namespace SalvaOPM
             GovernorConfig cfg = new GovernorConfig();
             GovernorState st = Governor.NewState(cfg, HpBios.GpuMax[3], true);
             int ir = 35;
+            bool irOk = true;
             o.WriteLine("Dry run for " + minutes + " min: live readings and the Performance governor; nothing is written. Ctrl+C to stop.");
             using (SystemSensors s = new SystemSensors())
             {
@@ -297,12 +306,12 @@ namespace SalvaOPM
                 {
                     s.Poll();
                     PowerSnapshot ps = src.Read();
-                    if (st.Tick % cfg.IrCycleTicks == 0) { int v = b.ReadSensor(0); if (v >= 0) ir = v; }
+                    if (st.Tick % cfg.IrCycleTicks == 0) { int v = b.ReadSensor(0); irOk = v >= 0; ir = Engine.ChassisOrHot(v, cfg); }
                     PowerData p = b.ReadPower();
                     int thr = b.ReadThrottling();
                     GovernorOutput r = Governor.Step(cfg, st, Engine.GovernorInputs(ps.OnAc, ps.BatteryDrain, Engine.BatteryShare(ps.BatteryPercent), s.GpuLoad, ir, thr));
                     o.WriteLine(string.Format("{0:HH:mm:ss}  GPU load {1}  chassis {2}  throttling {3}  live PL {4} TDP {5}  ->  Performance PL {6} GPS {7}",
-                        DateTime.Now, Fmt(s.GpuLoad), ir, thr == 1 ? "yes" : thr == 0 ? "no" : "?",
+                        DateTime.Now, Fmt(s.GpuLoad), irOk ? ir.ToString() : "? (counted as hot)", thr == 1 ? "yes" : thr == 0 ? "no" : "?",
                         p == null ? "?" : p.Pl1 + "/" + p.Pl2, p == null ? "?" : p.Tdp.ToString(), r.Pl1, r.Gps));
                     Thread.Sleep((int)Engine.TickMs);
                 }

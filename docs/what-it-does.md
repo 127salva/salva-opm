@@ -21,7 +21,7 @@ A left or right click on the tray diamond opens a small panel; another click on 
 - Unplugging, or a charger below the laptop's requirement, gives Eco (auto). Plugging back in gives Balanced; a manually chosen Eco stays.
 - A restart never comes back in Performance.
 - After sleep everything is applied again.
-- After Performance nothing is sent for about two minutes, so its power limit lapses (any write would keep it alive). A mode chosen meanwhile changes the Windows power mode at once and reaches the firmware afterwards.
+- After Performance nothing is sent for about two minutes, so its power limit lapses (any write would keep it alive). Eco or Balanced chosen meanwhile changes the Windows power mode at once and reaches the firmware afterwards; Performance is sent at once.
 
 **Safety in Performance (OMEN Gaming Hub's own rules):**
 - **Battery drain:** below 60 % on the charger with the GPU busy (load over 30 %, or unknown), PL1/PL2 drop 1 W per 5 s, down to 45 W.

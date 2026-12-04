@@ -445,6 +445,10 @@ namespace SalvaOPM
             if (KillOgh != null) KillOgh();
         }
 
+        /// <summary>The chassis value the governor uses: a failed read (below 0) counts as hot, as a failed throttle read counts
+        /// as throttling. The app and --dry-run both use it.</summary>
+        public static int ChassisOrHot(int read, GovernorConfig cfg) { return read >= 0 ? read : cfg.IrOverheat; }
+
         private void GovernorStep()
         {
             if (_gov.Tick % _cfg.IrCycleTicks == 0)          // the next step evaluates the chassis rule
@@ -452,7 +456,7 @@ namespace SalvaOPM
                 int ir = _bios.ReadSensor(0);
                 if (ir < 0 && _irOk) Log("governor: the chassis read failed, counted as hot");
                 _irOk = ir >= 0;
-                _lastIr = _irOk ? ir : _cfg.IrOverheat;   // fail safe, as a failed throttle read counts as throttling
+                _lastIr = ChassisOrHot(ir, _cfg);
             }
             int thr = _gov.Pl1 < _cfg.Pl1Max ? _bios.ReadThrottling() : 0;   // only an increase needs it
             GovernorOutput o = Governor.Step(_cfg, _gov, GovernorInputs(_onAc, _drain, _battery, _sensors.GpuLoad, _lastIr, thr));
