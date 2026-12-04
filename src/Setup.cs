@@ -284,7 +284,7 @@ namespace SalvaOPM
                 k.SetValue("DisplayVersion", Version);
                 k.SetValue("Publisher", "127salva");
                 k.SetValue("URLInfoAbout", Home);                              // Settings > Apps: the app's page and where to get help
-                k.SetValue("HelpLink", Home + "/blob/main/SUPPORT.md");
+                k.SetValue("HelpLink", Home);   // the repo's page, not a doc inside it: docs may move
                 k.SetValue("DisplayIcon", InstalledExe + ",0");
                 k.SetValue("InstallLocation", InstallDir);
                 k.SetValue("UninstallString", "\"" + InstalledExe + "\" --uninstall");

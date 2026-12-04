@@ -80,10 +80,10 @@ Other switches: `--selftest`, `--check` (prerequisites), `--read` and `--dry-run
 src/           the app, setup and self-checks (C# 5, WinForms)
 res/           app icon, the modes' icons, manifest
 third_party/   the font (OFL), the icon licence (MIT)
-docs/          what it does, architecture and testing, troubleshooting
+docs/          what it does, architecture and testing, troubleshooting;
+               handoff.md: how to change, test and release it
 .github/       CI workflow
 build.cmd      the build
-HANDOFF.md     how to change, test and release it
 ```
 
 ## Credits and license
