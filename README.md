@@ -75,6 +75,8 @@ dist\SalvaOPM-Setup.exe --demo
 
 Other switches: `--selftest`, `--check` (prerequisites), `--read` and `--dry-run [minutes]` (read-only, administrator).
 
+To change, test or release it: [docs/handoff.md](docs/handoff.md).
+
 ## Repository layout
 ```
 src/           the app, setup and self-checks (C# 5, WinForms)
